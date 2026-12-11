@@ -211,6 +211,80 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/v1/files/analyze:
+    post:
+      summary: Detect PII inside a document
+      operationId: analyzeFile
+      description: |
+        Extracts the text content of a document and reports the PII entities found.
+        It does not anonymize the content and never returns the file content.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileAnalyzeRequest"
+            examples:
+              plainText:
+                summary: Detect CPF and email in plain text
+                value:
+                  content: "Customer CPF: 123.456.789-09 email: user@example.com"
+                  mime_type: "text/plain"
+                  entities:
+                    - name: CPF_NUMBER
+                      redaction:
+                        replacement: "<CPF_REDACTED>"
+                    - name: EMAIL
+                      redaction:
+                        replacement: "<EMAIL_REDACTED>"
+              pdfBase64:
+                summary: Detect a CPF inside a base64-encoded PDF
+                value:
+                  content: "<base64-encoded PDF bytes>"
+                  content_encoding: base64
+                  mime_type: application/pdf
+                  entities:
+                    - name: CPF_NUMBER
+                      redaction:
+                        replacement: "<CPF_REDACTED>"
+      responses:
+        "200":
+          description: Document analyzed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileAnalyzeResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidSettings:
+                  value:
+                    code: "INVALID_SETTINGS"
+                    error: "entities field cannot be empty or null"
+                hashMismatch:
+                  value:
+                    code: "HASH_MISMATCH"
+                    error: "declared sha256 does not match content"
+        "422":
+          description: Unsupported file format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "UNSUPPORTED_FORMAT"
+                error: 'mime type "text/html" is not supported'
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     AnonymizeRequest:
@@ -301,6 +375,56 @@ components:
           items:
             type: string
           description: Entity types that were anonymized (sorted alphabetically)
+    FileAnalyzeRequest:
+      type: object
+      required: [content, mime_type, entities]
+      properties:
+        content:
+          type: string
+          description: File content — raw UTF-8 for text formats, base64 for binary formats
+        content_encoding:
+          type: string
+          enum: [base64]
+          description: Set to base64 when content is base64-encoded (required for PDF, DOCX, PPTX)
+        mime_type:
+          type: string
+          description: MIME type of the document
+          enum:
+            - text/plain
+            - text/csv
+            - application/pdf
+            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+            - application/vnd.openxmlformats-officedocument.presentationml.presentation
+        sha256:
+          type: string
+          description: Optional expected SHA-256 of the decoded content (compared case-insensitively)
+        entities:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/EntitySettings"
+    FileAnalyzeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Always "ANALYZED" on success
+        detected_entities:
+          type: array
+          items:
+            type: string
+          description: Entity types found in the document (sorted alphabetically)
+        pii_entities:
+          type: array
+          items:
+            type: string
+          description: Alias of detected_entities, provided for convenience
+        content_sha256:
+          type: string
+          description: SHA-256 of the decoded content
+        mime_type:
+          type: string
+          description: Normalized MIME type that was processed
     ErrorResponse:
       type: object
       properties:

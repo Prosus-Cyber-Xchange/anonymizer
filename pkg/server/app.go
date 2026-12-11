@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Prosus-Cyber-Xchange/anonymizer/internal/fileanalysis"
 	"github.com/Prosus-Cyber-Xchange/anonymizer/internal/handler"
 	"github.com/Prosus-Cyber-Xchange/anonymizer/pkg/config"
 	"github.com/Prosus-Cyber-Xchange/anonymizer/pkg/privacy"
@@ -182,9 +183,12 @@ func (a *AnonymizerServer) Handler() http.Handler {
 	}
 	h := handler.NewHandler(cfg)
 
+	fileHandler := fileanalysis.NewHandler(a.privacyService, a.globalExceptions, a.logger)
+
 	router.Route("/api/v1", func(r chi.Router) {
 		r.Post("/anonymize", h.Anonymize)
 		r.Post("/anonymize/batch", h.AnonymizeBatch)
+		r.Post("/files/analyze", fileHandler.ServeHTTP)
 	})
 
 	return router

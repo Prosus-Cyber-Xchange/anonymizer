@@ -13,6 +13,7 @@ Built for **high performance** — byte-level processing, buffer pooling, and op
 - **Inline privacy rules** — supply anonymization settings directly in the request body
 - **Header-based rules** — text/plain requests use `X-Anonymize-*` headers
 - **Batch processing** — anonymize multiple texts in a single request
+- **Document analysis** — detect PII inside TXT, CSV, PDF, DOCX, and PPTX files
 - **Exception handling** — define patterns that should not be anonymized
 - **Redaction and masking** — replace PII entirely or partially mask it
 - **High performance** — byte-level processing, buffer pooling, and optional concurrency for large payloads
@@ -36,6 +37,7 @@ curl http://localhost:8080/health
 - [Entity Reference](./docs/content/entities.md) — all supported PII types
 - [Redaction Strategies](./docs/content/redaction.md) — redact and mask configuration
 - [Content Negotiation](./docs/content/content-negotiation.md) — JSON vs text/plain modes
+- [File Analysis](./docs/content/file-analysis.md) — PII detection in documents
 - [Error Reference](./docs/content/errors.md) — complete error code reference
 - [Configuration Reference](./docs/content/configuration.md) — all environment variables
 - [Architecture](./docs/content/architecture.md) — design philosophy, component map, request flow
@@ -80,6 +82,37 @@ curl -X POST http://localhost:8080/api/v1/anonymize/batch \
     { "text": "CPF: 123.456.789-09", "settings": { "entities": [{ "name": "CPF_NUMBER", "redaction": { "replacement": "<CPF>" } }] } }
   ]'
 ```
+
+### `POST /api/v1/files/analyze`
+
+Detects PII inside a document and reports the entities found. It **does not anonymize** and never returns the file content.
+
+Supported formats: `text/plain`, `text/csv`, `application/pdf`, DOCX, and PPTX (max **20 MB**). Text content is sent as a raw UTF-8 string; binary formats (PDF, DOCX, PPTX) are sent base64-encoded with `"content_encoding": "base64"`.
+
+```bash
+curl -X POST http://localhost:8080/api/v1/files/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "content": "Customer CPF: 123.456.789-09 email: user@example.com",
+    "mime_type": "text/plain",
+    "entities": [
+      { "name": "CPF_NUMBER", "redaction": { "replacement": "<CPF>" } },
+      { "name": "EMAIL", "redaction": { "replacement": "<EMAIL>" } }
+    ]
+  }'
+```
+
+```json
+{
+  "status": "ANALYZED",
+  "detected_entities": ["CPF_NUMBER", "EMAIL"],
+  "pii_entities": ["CPF_NUMBER", "EMAIL"],
+  "content_sha256": "<sha256 of the decoded content>",
+  "mime_type": "text/plain"
+}
+```
+
+See the [File Analysis Guide](./docs/content/file-analysis.md) for the full request/response reference.
 
 ## Using as a Library
 
@@ -140,6 +173,7 @@ task test:e2e
 ## Dependencies
 
 - [leakspok](https://github.com/Prosus-Cyber-Xchange/leakspok) — PII detection and anonymization
+- [ledongthuc/pdf](https://github.com/ledongthuc/pdf) — PDF text extraction (pure Go, no CGO)
 - [chi](https://github.com/go-chi/chi) — HTTP router
 - [valkey-go](https://github.com/valkey-io/valkey-go) — Valkey/Redis client with server-assisted client-side caching
 - [prometheus/client_golang](https://github.com/prometheus/client_golang) — Metrics

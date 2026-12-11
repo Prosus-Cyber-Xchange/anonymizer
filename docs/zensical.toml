@@ -10,6 +10,7 @@ nav = [
   "entities.md",
   "redaction.md",
   "content-negotiation.md",
+  "file-analysis.md",
   "plugins.md",
   "deployment.md",
   "observability.md",

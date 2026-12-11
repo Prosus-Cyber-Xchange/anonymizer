@@ -41,6 +41,7 @@ graph TD
 |---------|---------------|------------|
 | `pkg/server/` | Application builder, functional options, plugin registration, HTTP handler assembly | `AnonymizerServer`, `Option`, `WithPlugin`, `WithLogger`, `WithByteAnalyzer`, `CoreServices`, `MiddlewareRegistrar` |
 | `internal/handler/` | HTTP handlers, content-type dispatch, JSON/text-plain parsing, error responses, buffer pooling | (internal) |
+| `internal/fileanalysis/` | File analysis endpoint — document text extraction (TXT, CSV, PDF, DOCX, PPTX) and PII detection | `Handler`, `NewHandler`, `Extract` |
 | `internal/monitoring/` | OpenTelemetry tracing, Prometheus metrics registry | (internal) |
 | `pkg/privacy/` | Core anonymization service, rule builder, privacy settings types | `Service`, `RuleBuilder`, `PrivacySettings`, `EntitySettings`, `RedactionSettings`, `MaskSettings` |
 | `pkg/config/` | Environment variable loading, settings validation | `EnvConfig`, `ServerConfig`, `ValidatePrivacyConfig` |
@@ -78,4 +79,5 @@ When `PRIVACY_CONCURRENCY_ENABLED=true`:
 
 - [Observability Guide](./observability.md) — metrics, tracing, and logging
 - [Configuration Reference](./configuration.md) — all environment variables
+- [File Analysis Guide](./file-analysis.md) — PII detection in documents
 - [Plugin Developer Guide](./plugins.md) — extending the service
