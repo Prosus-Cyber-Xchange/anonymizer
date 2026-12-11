@@ -43,4 +43,15 @@ func TestAnonymizer(t *testing.T) {
 	t.Run("batch multiple items", specifications.AnonymizeBatch_MultipleItems(d))
 	t.Run("batch exceeds max size", specifications.AnonymizeBatch_ExceedsMaxSize(d))
 	t.Run("batch unsupported media type", specifications.AnonymizeBatch_UnsupportedMediaType(d))
+
+	t.Run("file analyze text/plain success", specifications.FileAnalyzeTextPlainSuccess(d))
+	t.Run("file analyze no PII found", specifications.FileAnalyzeNoPIIFound(d))
+	t.Run("file analyze CSV", specifications.FileAnalyzeCSV(d))
+	t.Run("file analyze PDF", specifications.FileAnalyzePDF(d))
+	t.Run("file analyze DOCX", specifications.FileAnalyzeDOCX(d))
+	t.Run("file analyze PPTX", specifications.FileAnalyzePPTX(d))
+	t.Run("file analyze unsupported format", specifications.FileAnalyzeUnsupportedFormat(d))
+	t.Run("file analyze missing entities", specifications.FileAnalyzeMissingEntities(d))
+	t.Run("file analyze missing mime type", specifications.FileAnalyzeMissingMIMEType(d))
+	t.Run("file analyze hash mismatch", specifications.FileAnalyzeHashMismatch(d))
 }

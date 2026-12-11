@@ -169,6 +169,7 @@ pattern.EntityIPAddress
 |--------|------|-------------|
 | `POST` | `/api/v1/anonymize` | General — inline privacy settings in JSON body |
 | `POST` | `/api/v1/anonymize/batch` | Batch — array of items, each with its own settings |
+| `POST` | `/api/v1/files/analyze` | File analysis — detect PII inside TXT, CSV, PDF, DOCX, and PPTX documents |
 
 ### `POST /api/v1/anonymize`
 ```json
@@ -203,6 +204,29 @@ Array of the same request shape as `/api/v1/anonymize`. Max items controlled by 
 ```
 
 Response: array of the same response shape as `/api/v1/anonymize`.
+
+### `POST /api/v1/files/analyze`
+
+Extracts the text content of a document and reports the PII entities found. It does not anonymize and never returns the content. Text formats (`text/plain`, `text/csv`) are sent as raw UTF-8; binary formats (PDF, DOCX, PPTX) are sent base64-encoded with `"content_encoding": "base64"`. Files are limited to 20 MB.
+
+```json
+{
+  "content": "Customer CPF: 123.456.789-09 email: user@example.com",
+  "mime_type": "text/plain",
+  "entities": [{ "name": "CPF_NUMBER", "redaction": { "replacement": "<CPF>" } }]
+}
+```
+
+Response:
+```json
+{
+  "status": "ANALYZED",
+  "detected_entities": ["CPF_NUMBER", "EMAIL"],
+  "pii_entities": ["CPF_NUMBER", "EMAIL"],
+  "content_sha256": "<sha256 of the decoded content>",
+  "mime_type": "text/plain"
+}
+```
 
 ### Supported Entities
 EMAIL, CPF_NUMBER, CNPJ_NUMBER, IP / IP_ADDRESS, IPV4, IPV6, CREDIT_CARD, PHONE, LINK / URL, SSN, ADDRESS, BANK_INFO, UUID
